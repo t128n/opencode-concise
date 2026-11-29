@@ -86,6 +86,8 @@ so the savings come from prose, not from skipping work.
 
 - A six-task suite with a strong model is a ceiling: it cannot prove the style is safe on harder work.
   What it did show is that removing narration did not cost a single hidden-test failure.
+- On trivial one-line answers the model sometimes drops the footer entirely; on real work it appears
+  reliably (18/18 in the benchmark).
 - The footer costs ~13 words on clean turns. It earns them on ambiguous ones: it surfaces contradictions
   and unstated decisions instead of silently picking one.
 - Line references can drift. In 54 styled runs one answer wrote `cache.py:7` where the line was 6. If you
