@@ -19,24 +19,44 @@ not Python's default banker's rounding. Confirm that's intended.
 
 ## Install
 
-Requires OpenCode **2.2.0** or later.
+Requires OpenCode **2.2.0** or later. No config entry, no package manager.
 
-Clone it somewhere stable, then add the path to the `plugins` array of the project's `opencode.json`
-(or `opencode.jsonc`). The plugin is on for every session in that project.
+OpenCode loads every immediate plugin directory under `~/.config/opencode/plugins/`, so a plain clone is
+the install:
 
 ```sh
-git clone https://github.com/t128n/opencode-concise ~/.config/opencode/opencode-concise
+git clone https://github.com/t128n/opencode-concise ~/.config/opencode/plugins/opencode-concise
 ```
 
-```json
+That is global: every project gets the style. For one project only, clone into its plugin directory
+instead, since `<repo>/.opencode/plugins/` is discovered the same way:
+
+```sh
+git clone https://github.com/t128n/opencode-concise <repo>/.opencode/plugins/opencode-concise
+```
+
+`~/.local/share/opencode/plugins/` is **not** a discovery path — only the config directory is.
+
+If you keep the clone somewhere else, skip discovery and point at it explicitly in
+`opencode.json(c)`; absolute and `file://` paths both work:
+
+```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["/Users/you/.config/opencode/opencode-concise"]
+  "plugins": ["/Users/you/src/opencode-concise"]
 }
 ```
 
-Use the absolute path. To enable it in every project instead of one, put the same entry in
-`~/.config/opencode/opencode.json`.
+## Update
+
+```sh
+git pull -C ~/.config/opencode/plugins/opencode-concise
+```
+
+New sessions pick up the new code; OpenCode watches its config directory, so no restart is needed.
+Verified by pushing a marker change, pulling, and opening a session — the change was live.
+
+Remove it with `rm -rf ~/.config/opencode/plugins/opencode-concise`.
 
 ## Turn it off
 
