@@ -1,0 +1,97 @@
+# opencode-concise
+
+One output style for [OpenCode](https://opencode.ai): answers as short as they can be, ending with the
+questions the model could not settle on its own.
+
+```
+Make answers extremely concise. Sacrifice grammar for the sake of concision.
+At the end of each answer, give me a list of unresolved questions to answer, if any.
+```
+
+That is the whole style — 28 words. No prompt scaffolding, no "you are an expert" preamble, no rule list.
+
+```
+Done. `duration.py` implements contract; both tests pass.
+
+Unresolved questions: rounding half-way case — I used ROUND_HALF_UP (e.g. `0.0005s`→1ms),
+not Python's default banker's rounding. Confirm that's intended.
+```
+
+## Install
+
+Requires OpenCode **2.2.0** or later.
+
+Clone it somewhere stable, then add the path to the `plugins` array of the project's `opencode.json`
+(or `opencode.jsonc`). The plugin is on for every session in that project.
+
+```sh
+git clone https://github.com/t128n/opencode-concise ~/.config/opencode/opencode-concise
+```
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/Users/you/.config/opencode/opencode-concise"]
+}
+```
+
+Use the absolute path. To enable it in every project instead of one, put the same entry in
+`~/.config/opencode/opencode.json`.
+
+## Turn it off
+
+Per session, set metadata `outputStyle` to `none` (or `off`, or `default`) before prompting:
+
+```sh
+opencode api session.create -d '{"location":{"directory":"'$PWD'"},"metadata":{"outputStyle":"none"}}'
+```
+
+Subagent sessions are never styled — they run their own prompts, as with Claude Code output styles.
+
+## Or skip the plugin entirely
+
+If you already use [`@capybearista/opencode-output-styles`](https://www.npmjs.com/package/@capybearista/opencode-output-styles),
+copy [`styles/concise.md`](styles/concise.md) into `.opencode/output-styles/concise.md` in your project
+(or `~/.config/opencode/output-styles/`) and select it with `/output-style`. Same text, their infrastructure.
+
+## How it works
+
+- On the first prompt of a session, the style is attached as a session instruction entry under the key
+  `output-style`. It applies to every model request in that session, survives compaction, and never
+  rewrites what the model has already seen, so the prompt cache keeps working.
+- Each user message sent while the style is active carries a one-line `<system-reminder>` naming it.
+- The plugin is inert outside the projects that list it, holds no state, and has no dependencies beyond
+  the `@opencode/plugin` peer that OpenCode provides.
+
+Verified on OpenCode 2.3.0 with DeepSeek V4.1 Flash; the mechanism is the same one the npm output-styles
+plugin uses, which is what makes it cache-friendly.
+
+## What to expect
+
+Measured on a six-task coding suite (bugfix, feature, strict parser, refactor, root-cause explanation,
+spec-vs-test conflict), three runs per task per arm, hidden tests the model never saw:
+
+| | no style | this style |
+|---|---|---|
+| output tokens per run | 2076 | 914 (−56%) |
+| answer words | 241 | 77 (−68%) |
+| wall clock | 30.8 s | 18.1 s |
+| steps / tool calls | 8.0 / 10.9 | 5.6 / 6.2 |
+| hidden tests passed | 12/12 | 12/12 |
+
+The model still ran the test suite about as often as an unstyle run (1.22 vs 1.67 invocations per task),
+so the savings come from prose, not from skipping work.
+
+## Caveats
+
+- A six-task suite with a strong model is a ceiling: it cannot prove the style is safe on harder work.
+  What it did show is that removing narration did not cost a single hidden-test failure.
+- The footer costs ~13 words on clean turns. It earns them on ambiguous ones: it surfaces contradictions
+  and unstated decisions instead of silently picking one.
+- Line references can drift. In 54 styled runs one answer wrote `cache.py:7` where the line was 6. If you
+  rely on exact references, add one clause: *quote file:line exactly as read*.
+- The style is injected on every request (~40 tokens) plus a ~25-token reminder per message.
+
+## License
+
+MIT

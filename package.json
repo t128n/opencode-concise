@@ -1,0 +1,27 @@
+{
+  "name": "opencode-concise",
+  "version": "0.1.0",
+  "description": "Extremely concise answers for OpenCode sessions, ending with a list of unresolved questions.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./server": "./server.js"
+  },
+  "files": [
+    "server.js",
+    "styles"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "output-style",
+    "concise"
+  ],
+  "peerDependencies": {
+    "@opencode/plugin": ">=2.2.0 <3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/t128n/opencode-concise.git"
+  }
+}
