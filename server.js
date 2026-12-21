@@ -2,20 +2,22 @@
 //
 // Injects a two-line style as a session instruction entry (key "output-style") so it applies to every
 // model request in the session, survives compaction, and never rewrites the conversation prefix.
-// A short <system-reminder> rides on each user message that was sent while the style was active.
+// A short <system-reminder> pointing at the style rides on each user message sent while it was active.
+//
+// The style text lives only in styles/concise.md; everything below its "# " heading is injected.
 //
 // Disable per session with metadata {"outputStyle": "none"}. Subagent sessions are never styled.
+import { readFile } from "node:fs/promises";
 import { Plugin } from "@opencode/plugin";
 
 const ENTRY_KEY = "output-style";
 const OFF = new Set(["none", "off", "default"]);
 
-const STYLE = `Be extremely concise. Sacrifice grammar for concision.
-End with "Unresolved:" only for questions blocking task completion. Otherwise omit the section.`;
+const STYLE = (await readFile(new URL("./styles/concise.md", import.meta.url), "utf8"))
+  .replace(/^# .*\n/, "")
+  .trim();
 
-const REMINDER = `<system-reminder>
-Extremely concise. Sacrifice grammar. "Unresolved:" only for questions blocking task completion; otherwise omit.
-</system-reminder>`;
+const REMINDER = `<system-reminder>Concise output style active.</system-reminder>`;
 
 const REMINDER_KEY = "conciseReminder";
 

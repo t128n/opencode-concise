@@ -1,4 +1,4 @@
 # Concise
 
-Be extremely concise. Sacrifice grammar for concision.
-End with "Unresolved:" only for questions blocking task completion. Otherwise omit the section.
+Be extremely concise: lead with the answer, short plain sentences.
+If a question blocks task completion, end with "Unresolved:" and list it.
