@@ -1,20 +1,26 @@
 # opencode-concise
 
-One output style for [OpenCode](https://opencode.ai): answers as short as they can be, ending with the
-questions the model could not settle on its own.
+One output style for [OpenCode](https://opencode.ai): answers as short as they can be, with
+unresolved questions only when they block task completion.
 
 ```
-Make answers extremely concise. Sacrifice grammar for the sake of concision.
-At the end of each answer, give me a list of unresolved questions to answer, if any.
+Be extremely concise. Sacrifice grammar for concision.
+End with "Unresolved:" only for questions blocking task completion. Otherwise omit the section.
 ```
 
-That is the whole style — 28 words. No prompt scaffolding, no "you are an expert" preamble, no rule list.
+That is the whole style — 20 words. No prompt scaffolding, no "you are an expert" preamble, no rule list.
 
 ```
 Done. `duration.py` implements contract; both tests pass.
+```
 
-Unresolved questions: rounding half-way case — I used ROUND_HALF_UP (e.g. `0.0005s`→1ms),
-not Python's default banker's rounding. Confirm that's intended.
+When blocked:
+
+```
+Spec requires half-up rounding; tests require half-even.
+
+Unresolved:
+- Which rounding rule is authoritative?
 ```
 
 ## Install
@@ -88,10 +94,11 @@ plugin uses, which is what makes it cache-friendly.
 
 ## What to expect
 
-Measured on a six-task coding suite (bugfix, feature, strict parser, refactor, root-cause explanation,
-spec-vs-test conflict), three runs per task per arm, hidden tests the model never saw:
+The original prompt (before the conditional footer revision) was measured on a six-task coding suite
+(bugfix, feature, strict parser, refactor, root-cause explanation, spec-vs-test conflict), three runs per task
+per arm, hidden tests the model never saw:
 
-| | no style | this style |
+| | no style | original style |
 |---|---|---|
 | output tokens per run | 2076 | 914 (−56%) |
 | answer words | 241 | 77 (−68%) |
@@ -106,13 +113,11 @@ so the savings come from prose, not from skipping work.
 
 - A six-task suite with a strong model is a ceiling: it cannot prove the style is safe on harder work.
   What it did show is that removing narration did not cost a single hidden-test failure.
-- On trivial one-line answers the model sometimes drops the footer entirely; on real work it appears
-  reliably (18/18 in the benchmark).
-- The footer costs ~13 words on clean turns. It earns them on ambiguous ones: it surfaces contradictions
-  and unstated decisions instead of silently picking one.
+- The original prompt produced a footer reliably on real work (18/18 in the benchmark), costing ~13 words
+  on clean turns. The revised prompt asks the model to omit it unless blocked; it has not been benchmarked.
 - Line references can drift. In 54 styled runs one answer wrote `cache.py:7` where the line was 6. If you
   rely on exact references, add one clause: *quote file:line exactly as read*.
-- The style is injected on every request (~40 tokens) plus a ~25-token reminder per message.
+- The style is injected on every request, plus a short reminder per message.
 
 ## License
 

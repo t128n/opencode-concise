@@ -1,7 +1,7 @@
 {
   "name": "opencode-concise",
   "version": "0.1.0",
-  "description": "Extremely concise answers for OpenCode sessions, ending with a list of unresolved questions.",
+  "description": "Extremely concise answers for OpenCode sessions, with unresolved questions only when blocked.",
   "type": "module",
   "license": "MIT",
   "exports": {
