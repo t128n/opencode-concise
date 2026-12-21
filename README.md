@@ -3,15 +3,11 @@
 One output style for [OpenCode](https://opencode.ai): answers as short as they can be, with
 unresolved questions only when they block task completion.
 
-```
-Be extremely concise. Sacrifice grammar for concision.
-End with "Unresolved:" only for questions blocking task completion. Otherwise omit the section.
-```
-
-That is the whole style — 20 words. No prompt scaffolding, no "you are an expert" preamble, no rule list.
+The whole style is two lines in [`styles/concise.md`](styles/concise.md), the only copy the plugin reads.
+No prompt scaffolding, no "you are an expert" preamble, no rule list.
 
 ```
-Done. `duration.py` implements contract; both tests pass.
+Done. `duration.py` implements the contract, and both tests pass.
 ```
 
 When blocked:
@@ -94,7 +90,7 @@ plugin uses, which is what makes it cache-friendly.
 
 ## What to expect
 
-The original prompt (before the conditional footer revision) was measured on a six-task coding suite
+The original prompt (`Be extremely concise. Sacrifice grammar for concision.` plus an always-on footer) was measured on a six-task coding suite
 (bugfix, feature, strict parser, refactor, root-cause explanation, spec-vs-test conflict), three runs per task
 per arm, hidden tests the model never saw:
 
@@ -114,7 +110,9 @@ so the savings come from prose, not from skipping work.
 - A six-task suite with a strong model is a ceiling: it cannot prove the style is safe on harder work.
   What it did show is that removing narration did not cost a single hidden-test failure.
 - The original prompt produced a footer reliably on real work (18/18 in the benchmark), costing ~13 words
-  on clean turns. The revised prompt asks the model to omit it unless blocked; it has not been benchmarked.
+  on clean turns. The current prompt adds the footer only when blocked, drops "sacrifice grammar" (newer models
+  such as [Opus 5.6](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/) get hard to read with it), and
+  shortens the reminder to a pointer. It has not been benchmarked.
 - Line references can drift. In 54 styled runs one answer wrote `cache.py:7` where the line was 6. If you
   rely on exact references, add one clause: *quote file:line exactly as read*.
 - The style is injected on every request, plus a short reminder per message.
