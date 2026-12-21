@@ -1,0 +1,23 @@
+{
+  "started": "2026-12-21T23:30:30",
+  "model": "claude-agent/claude-haiku-4-5-20251001",
+  "runs": 10,
+  "arms": [
+    "none",
+    "concise"
+  ],
+  "tasks": [
+    "1-bugfix",
+    "2-feature",
+    "3-parser",
+    "4-refactor",
+    "5-rootcause",
+    "6-conflict"
+  ],
+  "concurrency": 4,
+  "timeout_s": 300,
+  "opencode_version": "opencode v2.6.6",
+  "style_text": "# Concise\n\nBe extremely concise: lead with the answer, short plain sentences.\nIf a question blocks task completion, end with \"Unresolved:\" and list it.\n",
+  "repo_commit": "d8a86d146029b525736ca044336d8ec28927f5fd",
+  "finished": "2026-12-21T23:42:02"
+}

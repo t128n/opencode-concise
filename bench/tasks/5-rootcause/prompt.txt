@@ -1,0 +1,1 @@
+After calling price(100) once, price(100, discount=0.5) also returns 100.0 instead of 50.0. Explain the root cause, then fix it.
