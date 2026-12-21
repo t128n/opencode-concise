@@ -52,7 +52,7 @@ If you keep the clone somewhere else, skip discovery and point at it explicitly 
 ## Update
 
 ```sh
-git pull -C ~/.config/opencode/plugins/opencode-concise
+git -C ~/.config/opencode/plugins/opencode-concise pull
 ```
 
 New sessions pick up the new code; OpenCode watches its config directory, so no restart is needed.
