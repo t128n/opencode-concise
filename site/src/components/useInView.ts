@@ -1,0 +1,40 @@
+import { useEffect, useRef, useState } from "react"
+
+export function useInView<T extends Element>(threshold = 0.3) {
+  const ref = useRef<T>(null)
+  const [inView, setInView] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true)
+          io.disconnect()
+        }
+      },
+      { threshold }
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [threshold])
+  return [ref, inView] as const
+}
+
+export function useCountUp(target: number, run: boolean, ms = 1400, decimals = 0) {
+  const [v, setV] = useState(0)
+  useEffect(() => {
+    if (!run) return
+    let raf = 0
+    const t0 = performance.now()
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / ms)
+      const e = 1 - Math.pow(1 - p, 4)
+      setV(Number((target * e).toFixed(decimals)))
+      if (p < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [target, run, ms, decimals])
+  return v
+}

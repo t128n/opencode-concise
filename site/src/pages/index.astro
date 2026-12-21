@@ -1,0 +1,253 @@
+---
+import Base from "@/layouts/Base.astro"
+import Compressor from "@/components/Compressor"
+import PromptWords from "@/components/PromptWords"
+import Stats from "@/components/Stats"
+import InstallTabs from "@/components/InstallTabs"
+import CopyCommand from "@/components/CopyCommand"
+import { buttonVariants } from "@/components/ui/button"
+
+const REPO = "https://github.com/t128n/opencode-concise"
+const INSTALL = `git clone ${REPO} ~/.config/opencode/plugins/opencode-concise`
+
+const FILLER = [
+  "Great question!",
+  "I'd be happy to help with that.",
+  "Let me take a closer look.",
+  "I've gone ahead and",
+  "As you can see,",
+  "I hope this helps!",
+  "Let me know if you'd like any further changes.",
+  "To summarize what I did:",
+  "It's worth noting that",
+  "Certainly!",
+  "Here's a detailed breakdown:",
+  "Feel free to reach out",
+]
+
+const HOW = [
+  {
+    k: "01",
+    title: "Session instruction",
+    body: "On the first prompt, the plugin attaches the style as a session instruction under the key output-style. Every model request in the session gets it, and it survives compaction.",
+  },
+  {
+    k: "02",
+    title: "About 50 cached tokens",
+    body: "The style is about 40 input tokens per request, and the reminder about 10 per user message. Both stay in the same position on every request, so the prompt cache serves them. Providers bill cached input at a fraction of the normal input price.",
+  },
+  {
+    k: "03",
+    title: "One-line reminder",
+    body: "Each user message sent while the style is active carries one <system-reminder> line that names the style.",
+  },
+  {
+    k: "04",
+    title: "No state",
+    body: "The plugin keeps no state and depends only on the @opencode/plugin peer. Subagent sessions run their own prompts and get no style.",
+  },
+]
+
+const CAVEATS = [
+  "On the spec-versus-test conflict, neither arm wrote the Unresolved list. Both picked half-even without asking in 9 of 10 runs. The benchmark runs non-interactively, and those runs tell the model to assume and continue.",
+  "On the root-cause task, concise sessions stated the cause and its line before the edit. Their final message reported only the fix, so read the whole turn.",
+  "Most of the token saving came from the parser task. The cut in answer words held on every task.",
+]
+---
+
+<Base
+  title="opencode-concise | Say less. Ship the same."
+  description="A 22-word output style for OpenCode. On Haiku 4.5 it cut answer words by 42% and output tokens by 17%, and all 50 hidden tests still passed."
+>
+  <!-- nav -->
+  <header class="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+    <nav class="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 font-mono text-sm">
+      <a href="#" class="flex items-center gap-2 font-medium">
+        <span class="grid size-5 place-items-center rounded-[4px] bg-foreground text-[10px] font-bold text-background">c</span>
+        <span>opencode<span class="text-muted-foreground">-concise</span></span>
+      </a>
+      <div class="flex items-center gap-1 text-muted-foreground">
+        <a href="#style" class="hidden rounded-md px-2.5 py-1 hover:text-foreground sm:block">style</a>
+        <a href="#numbers" class="hidden rounded-md px-2.5 py-1 hover:text-foreground sm:block">numbers</a>
+        <a href="#install" class="hidden rounded-md px-2.5 py-1 hover:text-foreground sm:block">install</a>
+        <a href={REPO} class={buttonVariants({ variant: "outline", size: "sm" })} target="_blank" rel="noreferrer">
+          <svg viewBox="0 0 16 16" class="size-3.5" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- hero -->
+    <section class="relative overflow-x-clip">
+      <div class="bg-grid pointer-events-none absolute inset-0 -z-10"></div>
+      <div class="pointer-events-none absolute top-[-10rem] left-1/2 -z-10 h-[30rem] w-[60rem] -translate-x-1/2 rounded-full bg-foreground/[0.04] blur-3xl"></div>
+
+      <div class="mx-auto grid max-w-6xl gap-12 px-5 pt-16 pb-20 sm:pt-24 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-14">
+        <div class="min-w-0">
+          <h1 class="rise text-5xl leading-[0.95] font-semibold tracking-tighter text-balance sm:text-7xl" style="animation-delay:80ms">
+            Say less.<br />
+            <span class="text-muted-foreground">Ship the same.</span>
+          </h1>
+          <p class="rise mt-6 max-w-md text-lg text-pretty text-muted-foreground" style="animation-delay:160ms">
+            An output style for OpenCode. The model answers in as few words as it can and asks a
+            question only when the question blocks the task.
+          </p>
+          <div class="rise mt-10 flex max-w-lg flex-col gap-6" style="animation-delay:240ms">
+            <CopyCommand client:load cmd={INSTALL} />
+            <div class="flex flex-wrap gap-2">
+              <a href="#numbers" class={buttonVariants({ size: "lg" })}>See the numbers</a>
+              <a href="#install" class={buttonVariants({ variant: "ghost", size: "lg" })}>Install</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="rise relative min-w-0" style="animation-delay:200ms">
+          <div class="pointer-events-none absolute -inset-px -z-10 rounded-xl bg-gradient-to-b from-foreground/15 to-transparent blur-sm"></div>
+          <Compressor client:load />
+        </div>
+      </div>
+    </section>
+
+    <!-- marquee of deleted filler -->
+    <section class="overflow-hidden border-y border-border/60 bg-muted/20 py-4" aria-hidden="true">
+      <div class="marquee flex w-max gap-10 font-mono text-sm whitespace-nowrap text-muted-foreground/70">
+        {[...FILLER, ...FILLER].map((f) => (
+          <span class="line-through decoration-destructive/60">{f}</span>
+        ))}
+      </div>
+    </section>
+
+    <!-- the style -->
+    <section id="style" class="mx-auto max-w-6xl scroll-mt-20 px-5 py-24 sm:py-32">
+      <div class="grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:gap-16 [&>*]:min-w-0">
+        <div>
+          <h2 class="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            This is the whole prompt.
+          </h2>
+          <p class="mt-4 text-muted-foreground text-pretty">
+            Two lines. There is no role preamble and no rule list. The Unresolved list appears only
+            when a question blocks the task.
+          </p>
+        </div>
+        <PromptWords client:visible />
+      </div>
+
+      <div class="mt-10 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
+        <div class="rounded-xl border bg-card">
+          <div class="flex items-center justify-between border-b px-4 py-2.5 font-mono text-xs text-muted-foreground">
+            <span>clean turn</span><span class="text-success">● done</span>
+          </div>
+          <pre class="p-5 text-[13px] leading-relaxed whitespace-pre-wrap">Done. `duration.py` implements the contract, and both tests pass.</pre>
+        </div>
+        <div class="rounded-xl border bg-card">
+          <div class="flex items-center justify-between border-b px-4 py-2.5 font-mono text-xs text-muted-foreground">
+            <span>blocked turn</span><span class="text-warning">● needs you</span>
+          </div>
+          <pre class="p-5 text-[13px] leading-relaxed whitespace-pre-wrap">Spec requires half-up rounding; tests require half-even.
+
+<span class="text-warning">Unresolved:</span>
+- Which rounding rule is authoritative?</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- numbers -->
+    <section id="numbers" class="scroll-mt-20 border-t border-border/60">
+      <div class="mx-auto max-w-6xl px-5 py-24 sm:py-32">
+        <div class="mb-12 grid gap-6 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
+          <div>
+              <h2 class="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+              42% fewer words. <span class="text-muted-foreground">Same passing tests.</span>
+            </h2>
+          </div>
+          <p class="self-end text-muted-foreground text-pretty">
+            Six coding tasks: a bugfix, a feature, a strict parser, a refactor, a root-cause
+            explanation and a spec-versus-test conflict. Each task ran 10 times per arm on Haiku 4.5,
+            in fresh sessions with no user config, against hidden tests the model never saw. Both
+            arms made 7.4 tool calls per run and ran the tests about 1.7 times. The savings came
+            from prose.
+          </p>
+        </div>
+        <Stats client:visible />
+        <p class="mt-4 font-mono text-xs text-muted-foreground">
+          Means over 60 runs per arm. Rerun with python3 bench/run.py.
+        </p>
+      </div>
+    </section>
+
+    <!-- how -->
+    <section class="border-t border-border/60">
+      <div class="mx-auto max-w-6xl px-5 py-24 sm:py-32">
+        <h2 class="mt-4 max-w-xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          How it works
+        </h2>
+        <div class="mt-12 grid overflow-hidden rounded-xl border sm:grid-cols-2 lg:grid-cols-4">
+          {HOW.map((h) => (
+            <div class="group relative border-b bg-card p-6 transition-colors last:border-b-0 hover:bg-muted/40 sm:border-r sm:[&:nth-child(2n)]:border-r-0 lg:border-b-0 lg:[&:nth-child(2n)]:border-r lg:last:border-r-0">
+              <span class="font-mono text-xs text-muted-foreground">{h.k}</span>
+              <h3 class="mt-8 font-medium">{h.title}</h3>
+              <p class="mt-2 text-sm text-muted-foreground text-pretty">{h.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- install -->
+    <section id="install" class="scroll-mt-20 border-t border-border/60">
+      <div class="mx-auto grid max-w-6xl gap-10 px-5 py-24 sm:py-32 lg:grid-cols-[1fr_1.6fr] lg:gap-16 [&>*]:min-w-0">
+        <div>
+          <h2 class="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            A clone is the install.
+          </h2>
+          <p class="mt-4 text-muted-foreground text-pretty">
+            OpenCode 2.2.0+. No config entry, no package manager. Already on{" "}
+            <a class="underline underline-offset-4 hover:text-foreground" href="https://www.npmjs.com/package/@capybearista/opencode-output-styles">opencode-output-styles</a>?
+            Drop <code class="text-foreground">styles/concise.md</code> in and pick it with{" "}
+            <code class="text-foreground">/output-style</code>.
+          </p>
+        </div>
+        <div class="rounded-xl border bg-card p-5 sm:p-6">
+          <InstallTabs client:visible />
+        </div>
+      </div>
+    </section>
+
+    <!-- caveats -->
+    <section class="border-t border-border/60">
+      <div class="mx-auto max-w-6xl px-5 py-24 sm:py-32">
+        <div class="grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:gap-16 [&>*]:min-w-0">
+          <div>
+            <h2 class="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+              Caveats
+            </h2>
+          </div>
+          <ul class="divide-y rounded-xl border bg-card">
+            {CAVEATS.map((c, i) => (
+              <li class="flex gap-4 p-5 text-sm text-muted-foreground">
+                <span class="font-mono text-foreground/50">{String(i + 1).padStart(2, "0")}</span>
+                <span class="text-pretty">{c}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="relative overflow-hidden border-t border-border/60">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 pt-10 font-mono text-xs text-muted-foreground">
+      <span>MIT license · plugin for <a href="https://opencode.ai" class="hover:text-foreground">opencode.ai</a></span>
+      <a href={REPO} class="hover:text-foreground">github.com/t128n/opencode-concise</a>
+    </div>
+    <div
+      class="pointer-events-none mx-auto max-w-6xl px-5 pt-6 text-[clamp(4rem,19vw,15rem)] leading-[0.8] font-semibold tracking-tighter text-transparent select-none"
+      style="background:linear-gradient(to bottom, color-mix(in oklch, var(--foreground) 16%, transparent), transparent 85%);-webkit-background-clip:text;background-clip:text"
+      aria-hidden="true"
+    >
+      concise.
+    </div>
+  </footer>
+</Base>
