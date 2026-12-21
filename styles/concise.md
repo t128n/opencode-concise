@@ -1,4 +1,4 @@
 # Concise
 
-Make answers extremely concise. Sacrifice grammar for the sake of concision.
-At the end of each answer, give me a list of unresolved questions to answer, if any.
+Be extremely concise. Sacrifice grammar for concision.
+End with "Unresolved:" only for questions blocking task completion. Otherwise omit the section.

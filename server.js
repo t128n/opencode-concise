@@ -10,11 +10,11 @@ import { Plugin } from "@opencode/plugin";
 const ENTRY_KEY = "output-style";
 const OFF = new Set(["none", "off", "default"]);
 
-const STYLE = `Make answers extremely concise. Sacrifice grammar for the sake of concision.
-At the end of each answer, give me a list of unresolved questions to answer, if any.`;
+const STYLE = `Be extremely concise. Sacrifice grammar for concision.
+End with "Unresolved:" only for questions blocking task completion. Otherwise omit the section.`;
 
 const REMINDER = `<system-reminder>
-Extremely concise. Sacrifice grammar for concision. End with unresolved questions, if any.
+Extremely concise. Sacrifice grammar. "Unresolved:" only for questions blocking task completion; otherwise omit.
 </system-reminder>`;
 
 const REMINDER_KEY = "conciseReminder";
