@@ -6,6 +6,8 @@ unresolved questions only when they block task completion.
 The whole style is two lines in [`styles/concise.md`](styles/concise.md), the only copy the plugin reads.
 No prompt scaffolding, no "you are an expert" preamble, no rule list.
 
+See the demo and the benchmark at [opencode-concise.t128n.dev](https://opencode-concise.t128n.dev/).
+
 ```
 Done. `duration.py` implements the contract, and both tests pass.
 ```
