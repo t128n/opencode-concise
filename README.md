@@ -90,6 +90,23 @@ plugin uses, which is what makes it cache-friendly.
 
 ## What to expect
 
+The current two-line prompt was benchmarked on Haiku 4.5 with OpenCode 2.6.6:
+six tasks, ten runs per task per arm (60 sessions per arm).
+
+| | no style | concise |
+|---|---|---|
+| final-answer words per run | 66 | 38 (−42%) |
+| generated tokens per run (output + reasoning) | 2703 | 2242 (−17%) |
+| output-only tokens per run | 1324 | 1131 (−15%) |
+| wall clock | 22.9 s | 20.3 s (−11%) |
+| hidden-test passes (tasks 1–5) | 50/50 | 50/50 |
+| spec/test conflict task passes (task 6) | 0/10 | 0/10 |
+
+See the [full benchmark report](bench/results/summary.md) for per-task results
+and metric definitions.
+
+### Historical benchmark (original prompt)
+
 The original prompt (`Be extremely concise. Sacrifice grammar for concision.` plus an always-on footer) was measured on a six-task coding suite
 (bugfix, feature, strict parser, refactor, root-cause explanation, spec-vs-test conflict), three runs per task
 per arm, hidden tests the model never saw:
@@ -107,12 +124,14 @@ so the savings come from prose, not from skipping work.
 
 ## Caveats
 
-- A six-task suite with a strong model is a ceiling: it cannot prove the style is safe on harder work.
-  What it did show is that removing narration did not cost a single hidden-test failure.
-- The original prompt produced a footer reliably on real work (18/18 in the benchmark), costing ~13 words
-  on clean turns. The current prompt adds the footer only when blocked, drops "sacrifice grammar" (newer models
-  such as [Opus 5.6](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/) get hard to read with it), and
-  shortens the reminder to a pointer. It has not been benchmarked.
+- Matching hidden-test results on five tasks are encouraging, but do not establish equal quality on
+  harder tasks or in copywriting and other artifacts.
+- On the root-cause task, both arms stated the cause somewhere in all 10 turns. It appeared in
+  7/10 baseline final answers and 0/10 concise final answers.
+- Both arms failed the deliberate spec/test conflict in the non-interactive harness. Neither wrote
+  the requested Unresolved list. This does not establish how interactive sessions would behave.
+- The historical prompt produced a footer even on clean turns (18/18 runs), costing ~13 words.
+  The current prompt produced no footer on the 50 clean runs, but also none on the ten conflict runs.
 - Line references can drift. In 54 styled runs one answer wrote `cache.py:7` where the line was 6. If you
   rely on exact references, add one clause: *quote file:line exactly as read*.
 - The style is injected on every request, plus a short reminder per message.
