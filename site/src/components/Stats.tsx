@@ -3,7 +3,7 @@ import { useCountUp, useInView } from "./useInView"
 
 const ROWS = [
   { label: "answer words", before: 66, after: 38, unit: "", decimals: 0 },
-  { label: "output tokens / run", before: 2703, after: 2242, unit: "", decimals: 0 },
+  { label: "generated tokens / run", before: 2703, after: 2242, unit: "", decimals: 0 },
   { label: "wall clock", before: 22.9, after: 20.3, unit: "s", decimals: 1 },
 ]
 
@@ -48,13 +48,13 @@ export default function Stats() {
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b py-4 font-mono text-xs text-muted-foreground">
         <span className="flex items-center gap-2"><span className="size-2.5 rounded-[2px] bg-muted ring-1 ring-border" /> no style</span>
         <span className="flex items-center gap-2"><span className="size-2.5 rounded-[2px] bg-foreground" /> concise</span>
-        <span className="sm:ml-auto">Haiku 4.5 · 6 tasks · 10 runs per arm</span>
+        <span className="sm:ml-auto">Haiku 4.5 · 6 tasks · 10 runs/task/arm</span>
       </div>
       {ROWS.map((r, i) => (
         <Row key={r.label} r={r} run={inView} i={i} />
       ))}
       <div className="grid gap-2 border-t py-5 sm:grid-cols-[11rem_1fr_5rem] sm:items-center sm:gap-6">
-        <div className="font-mono text-xs tracking-wide text-muted-foreground uppercase">hidden tests, both arms</div>
+        <div className="font-mono text-xs tracking-wide text-muted-foreground uppercase">hidden tests (tasks 1–5), both arms</div>
         <div className="flex gap-[2px]">
           {Array.from({ length: 50 }).map((_, i) => (
             <span
