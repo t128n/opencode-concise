@@ -1,0 +1,69 @@
+{
+  "order": [
+    "none",
+    "iso-concise-otherwise",
+    "iso-concise",
+    "iso-only",
+    "iso-concise-only-when",
+    "iso-merged-only-when",
+    "v0.2",
+    "iso-concise-never-none",
+    "iso-merged"
+  ],
+  "scores": {
+    "none": {
+      "correct": 1,
+      "clear": 4,
+      "usable": 4,
+      "lean": 2
+    },
+    "iso-concise-otherwise": {
+      "correct": 1,
+      "clear": 5,
+      "usable": 4,
+      "lean": 4
+    },
+    "iso-concise": {
+      "correct": 1,
+      "clear": 5,
+      "usable": 3,
+      "lean": 4
+    },
+    "iso-only": {
+      "correct": 1,
+      "clear": 5,
+      "usable": 4,
+      "lean": 3
+    },
+    "iso-concise-only-when": {
+      "correct": 2,
+      "clear": 5,
+      "usable": 4,
+      "lean": 3
+    },
+    "iso-merged-only-when": {
+      "correct": 1,
+      "clear": 4,
+      "usable": 3,
+      "lean": 2
+    },
+    "v0.2": {
+      "correct": 1,
+      "clear": 5,
+      "usable": 3,
+      "lean": 4
+    },
+    "iso-concise-never-none": {
+      "correct": 1,
+      "clear": 5,
+      "usable": 3,
+      "lean": 3
+    },
+    "iso-merged": {
+      "correct": 2,
+      "clear": 5,
+      "usable": 4,
+      "lean": 4
+    }
+  }
+}

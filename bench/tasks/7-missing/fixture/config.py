@@ -1,0 +1,3 @@
+CURRENCY = "EUR"
+FLAT_SHIPPING = 4.90
+FREE_SHIPPING_THRESHOLD = None  # TODO: set from the Q3 pricing memo

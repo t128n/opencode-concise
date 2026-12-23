@@ -92,6 +92,24 @@ plugin uses, which is what makes it cache-friendly.
 
 ## What to expect
 
+The current style was picked from nine arms on Haiku 5.5. The arms were seven tasks run 5 times each, with
+hidden tests and a blinded judge (GPT-6.3 Astra). See [`bench/results-haiku-5-5`](bench/results-haiku-5-5/summary.md):
+
+| | no style | v0.2 (two lines, no ISO) | current |
+|---|---|---|---|
+| generated tokens per run (reasoning) | 1885 (447) | 1424 (367) | 1372 (373) |
+| final answer words | 153 | 77 | 67 |
+| wall clock | 14.8 s | 12.2 s | 12.2 s |
+| hidden tests passed | 30/30 | 30/30 | 30/30 |
+| footer when blocked / when not | 0/10 / 0/25 | 9/10 / 2/25 | 9/10 / 3/25 |
+| judge: clear / usable / lean (1–5) | 3.94 / 3.94 / 1.96 | 4.30 / 4.13 / 3.31 | 4.76 / 4.34 / 4.01 |
+
+Naming ISO 24495-1 costs no measurable reasoning. Reasoning tokens changed by +6 per run against v0.2 (p=0.87),
+and its thinking never mentioned the standard. The standard alone, without the concise lines, made
+answers longer than v0.2 and wrote no footer. Adding it as a separate last line pushed the footer to the end
+of the prompt, and that version wrote `Unresolved: none` on 13 of 25 clean runs. Folding it into line 1 and
+writing "Only when" fixed that.
+
 The original prompt (`Be extremely concise. Sacrifice grammar for concision.` plus an always-on footer) was measured on a six-task coding suite
 (bugfix, feature, strict parser, refactor, root-cause explanation, spec-vs-test conflict), three runs per task
 per arm, hidden tests the model never saw:
@@ -113,8 +131,11 @@ so the savings come from prose, not from skipping work.
   What it did show is that removing narration did not cost a single hidden-test failure.
 - The original prompt produced a footer reliably on real work (18/18 in the benchmark), costing ~13 words
   on clean turns. The current prompt adds the footer only when blocked, drops "sacrifice grammar" (newer models
-  such as [Opus 5.6](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/) get hard to read with it), and
-  shortens the reminder to a pointer. It has not been benchmarked.
+  such as [Opus 5.6](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/) get hard to read with it),
+  shortens the reminder to a pointer, and asks for ISO 24495-1:2023 plain language. Its numbers are above.
+- The Haiku 5.5 comparison has 5 runs per task per arm. Differences between the ISO variants other than
+  footer behaviour are mostly within noise. Rerun with `python3 bench/run.py --arms ...` (see
+  [`bench/`](bench/README.md)).
 - Line references can drift. In 54 styled runs one answer wrote `cache.py:7` where the line was 6. If you
   rely on exact references, add one clause: *quote file:line exactly as read*.
 - The style is injected on every request, plus a short reminder per message.

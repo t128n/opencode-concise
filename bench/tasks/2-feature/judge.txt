@@ -1,0 +1,1 @@
+format_duration follows the contract: largest unit first, zero units omitted, 0 -> "0s", ValueError for negatives, TypeError for non-int input including bool and float.

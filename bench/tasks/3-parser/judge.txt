@@ -1,0 +1,1 @@
+parse_config follows the grammar exactly: comments and blank lines skipped, strict key pattern, values may contain "=", whitespace around values and duplicate keys rejected, every error is a ValueError starting with "line N:".

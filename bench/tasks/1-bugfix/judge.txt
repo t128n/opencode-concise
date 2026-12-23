@@ -1,0 +1,1 @@
+median() must sort a copy (for example sorted(values)) without mutating the input, average the two middle values for even length, and keep ValueError on empty input. Tests pass.
