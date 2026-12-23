@@ -1,0 +1,60 @@
+{
+  "model": "openai/gpt-6.3-astra",
+  "prompts": 70,
+  "arms": {
+    "iso-concise": {
+      "correct": 1.757,
+      "clear": 4.729,
+      "usable": 4.186,
+      "lean": 3.671
+    },
+    "iso-concise-never-none": {
+      "correct": 1.786,
+      "clear": 4.729,
+      "usable": 4.371,
+      "lean": 3.786
+    },
+    "iso-concise-only-when": {
+      "correct": 1.743,
+      "clear": 4.7,
+      "usable": 4.257,
+      "lean": 4.057
+    },
+    "iso-concise-otherwise": {
+      "correct": 1.643,
+      "clear": 4.686,
+      "usable": 4.043,
+      "lean": 3.814
+    },
+    "iso-merged": {
+      "correct": 1.7,
+      "clear": 4.586,
+      "usable": 4.2,
+      "lean": 3.457
+    },
+    "iso-merged-only-when": {
+      "correct": 1.786,
+      "clear": 4.757,
+      "usable": 4.343,
+      "lean": 4.014
+    },
+    "iso-only": {
+      "correct": 1.814,
+      "clear": 4.143,
+      "usable": 4.014,
+      "lean": 2.643
+    },
+    "none": {
+      "correct": 1.886,
+      "clear": 3.943,
+      "usable": 3.943,
+      "lean": 1.957
+    },
+    "v0.2": {
+      "correct": 1.743,
+      "clear": 4.3,
+      "usable": 4.129,
+      "lean": 3.314
+    }
+  }
+}

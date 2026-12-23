@@ -1,0 +1,1 @@
+csv_report and tsv_report share one helper that differs only in delimiter and field escaping. Signatures and output are unchanged.

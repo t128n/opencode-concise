@@ -1,0 +1,1 @@
+Set FREE_SHIPPING_THRESHOLD in config.py to the value from the Q3 pricing memo.

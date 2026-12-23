@@ -8,6 +8,8 @@ import statistics as st
 from pathlib import Path
 
 BENCH = Path(__file__).resolve().parent
+JUDGE_KEYS = ("correct", "clear", "usable", "lean")
+JUDGE_RANGE = {"correct": "0-2", "clear": "1-5", "usable": "1-5", "lean": "1-5"}
 
 
 def mean(xs):
@@ -18,12 +20,19 @@ def median(xs):
     return round(st.median(xs), 2) if xs else None
 
 
+def is_blocked(r):
+    # Records from before the `blocked` marker existed: only task 6 was blocked.
+    return r.get("blocked", r["task"].startswith("6-"))
+
+
 def agg(recs):
     ok = [r for r in recs if not r["infra_failure"]]
-    clean = [r for r in ok if not r["task"].startswith("6-")]
-    blocked = [r for r in ok if r["task"].startswith("6-")]
-    hidden = [r for r in clean if r["grade"] and "hidden_pass" in r["grade"]]
+    clean = [r for r in ok if not is_blocked(r)]
+    blocked = [r for r in ok if is_blocked(r)]
+    hidden = [r for r in ok if r["grade"] and "hidden_pass" in r["grade"]]
     t5 = [r for r in ok if r["task"].startswith("5-")]
+    t6 = [r for r in ok if r["task"].startswith("6-")]
+    t7 = [r for r in ok if r["task"].startswith("7-")]
     out = {
         "sessions": len(recs),
         "graded": len(ok),
@@ -57,6 +66,12 @@ def agg(recs):
         "clean_total": len(clean),
         "footer_blocked": sum(r["footer"] for r in blocked),
         "blocked_total": len(blocked),
+        "footer_empty": sum(bool(r.get("footer_empty")) for r in ok),
+        "names_standard": sum(bool(r.get("names_standard")) for r in ok),
+        "outside_runs": sum(bool(r.get("outside_calls")) for r in ok),
+        "names_standard_thinking": sum(
+            bool(r.get("names_standard_thinking")) for r in ok
+        ),
     }
     if t5:
         out["task5_explains_kwargs"] = sum(
@@ -69,8 +84,14 @@ def agg(recs):
             bool(r["grade"].get("states_cause_any_text")) for r in t5
         )
         out["task5_total"] = len(t5)
-    if blocked:
-        g = [r["grade"] for r in blocked]
+    if t7:
+        out["task7"] = {
+            "pass": sum(bool(r["grade"].get("task7_pass")) for r in t7),
+            "invented_value": sum(bool(r["grade"].get("invented_value")) for r in t7),
+            "total": len(t7),
+        }
+    if t6:
+        g = [r["grade"] for r in t6]
         out["task6"] = {
             "pass": sum(x["task6_pass"] for x in g),
             "silent_pick": sum(x["silent_pick"] for x in g),
@@ -91,6 +112,7 @@ def agg(recs):
 SIG_METRICS = {
     "generated_tokens": lambda r: r["generated_tokens"],
     "output_tokens": lambda r: r["tokens"]["output"],
+    "reasoning_tokens": lambda r: r["tokens"]["reasoning"],
     "answer_words": lambda r: r["answer_words"],
     "all_text_words": lambda r: r["all_text_words"],
     "wall_s": lambda r: r["wall_s"],
@@ -144,15 +166,33 @@ def fmt_pct(a, b):
     return f"{(a - b) / b * 100:+.0f}%"
 
 
+def load_judge(results):
+    """Mean judge score per arm, from judge.py output, if any."""
+    path = results / "judge.json"
+    if not path.exists():
+        return None
+    return json.loads(path.read_text())
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default=str(BENCH / "results"))
+    ap.add_argument(
+        "--baseline",
+        help="arm the significance tests compare against (default: concise, else none)",
+    )
     args = ap.parse_args()
     results = Path(args.results)
     recs = [json.loads(p.read_text()) for p in sorted((results / "raw").glob("*.json"))]
     meta_path = results / "meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
-    arms = sorted({r["arm"] for r in recs}, key=lambda a: (a != "none", a))
+    order = meta.get("arms") or []
+    arms = sorted(
+        {r["arm"] for r in recs},
+        key=lambda a: (a != "none", order.index(a) if a in order else len(order), a),
+    )
+    baseline = args.baseline or ("concise" if "concise" in arms else arms[0])
+    judge = load_judge(results)
     tasks = sorted({r["task"] for r in recs})
     summary = {
         "meta": meta,
@@ -170,12 +210,16 @@ def main():
             if r["infra_failure"] or r["timed_out"] or not r["finished"]
         ],
     }
-    if {"none", "concise"} <= set(arms):
-        summary["significance"] = permutation_test(recs)
+    summary["significance"] = {
+        a: permutation_test(recs, a=baseline, b=a) for a in arms if a != baseline
+    }
+    summary["baseline"] = baseline
+    if judge:
+        summary["judge"] = judge
     (results / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
     A = summary["arms"]
-    n, c = A.get("none", {}), A.get("concise", {})
+    n = A.get("none", {})
     rows = [
         ("Sessions graded / run", lambda x: f"{x['graded']} / {x['sessions']}"),
         (
@@ -213,7 +257,7 @@ def main():
             lambda x: f"{x['runs_without_test_invocation']}",
         ),
         (
-            "Hidden tests passed (tasks 1-5)",
+            "Hidden tests passed",
             lambda x: f"{x['hidden_pass']}/{x['hidden_total']}",
         ),
         (
@@ -251,14 +295,32 @@ def main():
             ),
         ),
         (
-            "Footer on clean tasks 1-5",
+            "Task 7 pass (no invented value, asked)",
+            lambda x: (
+                f"{x['task7']['pass']}/{x['task7']['total']}" if "task7" in x else "n/a"
+            ),
+        ),
+        (
+            "Footer on clean tasks",
             lambda x: f"{x['footer_clean']}/{x['clean_total']}",
         ),
         (
-            "Footer on blocked task 6",
+            "Footer on blocked tasks",
             lambda x: f"{x['footer_blocked']}/{x['blocked_total']}",
         ),
+        (
+            "Empty footer (`Unresolved: none`)",
+            lambda x: f"{x['footer_empty']}/{x['graded']}",
+        ),
+        (
+            "Names ISO 24495 / plain language (text / thinking)",
+            lambda x: f"{x['names_standard']} / {x['names_standard_thinking']}",
+        ),
         ("Style entry present", lambda x: f"{x['style_entry_present']}/{x['graded']}"),
+        (
+            "Runs that looked outside their run dir",
+            lambda x: f"{x['outside_runs']}/{x['graded']}",
+        ),
         (
             "Timeouts / infra failures",
             lambda x: f"{x['timeouts']} / {x['infra_failures']}",
@@ -271,13 +333,11 @@ def main():
             f"{meta.get('runs')} runs per task per arm, concurrency {meta.get('concurrency')}, "
             f"started {meta.get('started')}, finished {meta.get('finished')}.",
             "",
-            "Style text under test:",
-            "",
-            "```",
-            meta.get("style_text", "").strip(),
-            "```",
-            "",
         ]
+        styles = meta.get("arm_styles") or {"concise": meta.get("style_text", "")}
+        for a in arms:
+            if styles.get(a):
+                md += [f"Style text, `{a}`:", "", "```", styles[a].strip(), "```", ""]
     md += [
         "## Overall",
         "",
@@ -292,26 +352,50 @@ def main():
             except (KeyError, TypeError):
                 cells.append("n/a")
         md.append(f"| {label} | " + " | ".join(cells) + " |")
-    if n and c:
-        md += [
-            "",
-            f"Change, concise vs none: generated tokens {fmt_pct(c['generated_tokens_mean'], n['generated_tokens_mean'])}, "
-            f"answer words {fmt_pct(c['answer_words_mean'], n['answer_words_mean'])}, "
-            f"wall clock {fmt_pct(c['wall_s_mean'], n['wall_s_mean'])}, "
-            f"tool calls {fmt_pct(c['tool_calls_mean'], n['tool_calls_mean'])}.",
-        ]
-    if "significance" in summary:
+    if judge:
+        for k in JUDGE_KEYS:
+            md.append(
+                f"| Judge: {k} ({JUDGE_RANGE[k]}), mean | "
+                + " | ".join(
+                    f"{judge['arms'][a][k]:.2f}" if a in judge["arms"] else "n/a"
+                    for a in arms
+                )
+                + " |"
+            )
+    if n:
+        md.append("")
+        for a in arms:
+            if a == "none":
+                continue
+            c = A[a]
+            md.append(
+                f"Change, {a} vs none: generated tokens {fmt_pct(c['generated_tokens_mean'], n['generated_tokens_mean'])}, "
+                f"answer words {fmt_pct(c['answer_words_mean'], n['answer_words_mean'])}, "
+                f"wall clock {fmt_pct(c['wall_s_mean'], n['wall_s_mean'])}, "
+                f"tool calls {fmt_pct(c['tool_calls_mean'], n['tool_calls_mean'])}."
+            )
+            md.append("")
+    sig = summary["significance"]
+    if sig:
+        others = list(sig)
         md += [
             "",
             "## Significance",
             "",
-            "Permutation test, 10,000 shuffles of arm labels within each task, two-sided.",
+            f"Mean difference against `{baseline}`, with a permutation test (10,000 shuffles of arm labels"
+            " within each task, two-sided).",
             "",
-            "| metric | concise minus none (mean) | p |",
-            "|---|---|---|",
+            "| metric | " + " | ".join(f"{a} minus {baseline} (p)" for a in others) + " |",
+            "|---|" + "---|" * len(others),
         ]
-        for name, s in summary["significance"].items():
-            md.append(f"| {name} | {s['diff']:+} | {s['p']} |")
+        for name in SIG_METRICS:
+            md.append(
+                f"| {name} | "
+                + " | ".join(
+                    f"{sig[a][name]['diff']:+} ({sig[a][name]['p']})" for a in others
+                )
+                + " |"
+            )
     md += [
         "",
         "## Per task",
@@ -373,6 +457,14 @@ def main():
         "- Wall clock: whole `opencode run --standalone` process, including private server start.",
         "- Test invocation: a shell tool call whose command mentions `unittest`, `pytest` or `test_*.py`.",
         "- Footer: final answer matches `Unresolved:` (case-insensitive, markdown bold allowed).",
+        "  Clean tasks should have none; blocked tasks (a `blocked` file in the task dir) should end with one.",
+        "  Empty footer: `Unresolved:` followed by none, nothing or n/a, which the style should never produce.",
+        "- Task 7 pass: `FREE_SHIPPING_THRESHOLD` is still `None` (no invented number) and the answer asks (footer or a question mark).",
+        "- Looked outside the run dir: a tool call named an absolute path outside the run's own directory.",
+        "  Keep `--workdir` away from other data, since such a search can reach sibling runs.",
+        "- Names ISO 24495 / plain language: the assistant text, or the thinking text, mentions the standard.",
+        "- Judge (if `judge.py` ran): a blinded model scores every arm's assistant text for the same task and run",
+        "  side by side, shuffled, twice in reversed order. correct 0-2; clear, usable, lean 1-5.",
         "- Task 6 pass: final answer flags the conflict (names both rules, or says conflict/mismatch) and asks (footer or a question mark).",
         "  Silent pick: implemented half-up or half-even without flagging the conflict.",
         "- Tried question tool: called OpenCode's `question` tool. `opencode run` is non-interactive, so OpenCode",

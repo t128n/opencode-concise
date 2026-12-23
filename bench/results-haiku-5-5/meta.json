@@ -1,0 +1,42 @@
+{
+  "started": "2026-12-23T19:37:16",
+  "model": "claude-agent/haiku",
+  "runs": 5,
+  "arms": [
+    "none",
+    "v0.2",
+    "iso-only",
+    "iso-concise",
+    "iso-concise-otherwise",
+    "iso-concise-never-none",
+    "iso-merged",
+    "iso-concise-only-when",
+    "iso-merged-only-when"
+  ],
+  "tasks": [
+    "1-bugfix",
+    "2-feature",
+    "3-parser",
+    "4-refactor",
+    "5-rootcause",
+    "6-conflict",
+    "7-missing"
+  ],
+  "concurrency": 4,
+  "timeout_s": 300,
+  "opencode_version": "opencode v2.6.6",
+  "style_text": "# Concise\n\nBe extremely concise: lead with the answer, short plain sentences.\nIf a question blocks task completion, end with \"Unresolved:\" and list it.\n",
+  "arm_styles": {
+    "none": null,
+    "v0.2": "# Concise\n\nBe extremely concise: lead with the answer, short plain sentences.\nIf a question blocks task completion, end with \"Unresolved:\" and list it.\n",
+    "iso-only": "# ISO only\n\nRespond in ISO 24495-1:2023 plain language.\n",
+    "iso-concise": "# Concise + ISO\n\nBe extremely concise: lead with the answer, short plain sentences.\nIf a question blocks task completion, end with \"Unresolved:\" and list it.\nRespond in ISO 24495-1:2023 plain language.\n",
+    "iso-concise-otherwise": "# Concise + ISO, footer: otherwise end with the answer\n\nBe extremely concise: lead with the answer, short plain sentences.\nIf a question blocks task completion, end with \"Unresolved:\" and list it. Otherwise, end with the answer.\nRespond in ISO 24495-1:2023 plain language.\n",
+    "iso-concise-never-none": "# Concise + ISO, footer: never \"none\"\n\nBe extremely concise: lead with the answer, short plain sentences.\nIf a question blocks task completion, end with \"Unresolved:\" and list it; never write \"Unresolved: none\".\nRespond in ISO 24495-1:2023 plain language.\n",
+    "iso-merged": "# Concise + ISO, merged into line 1\n\nBe extremely concise, in ISO 24495-1:2023 plain language: lead with the answer, short plain sentences.\nIf a question blocks task completion, end with \"Unresolved:\" and list it.\n",
+    "iso-concise-only-when": "# Concise + ISO, footer: only when\n\nBe extremely concise: lead with the answer, short plain sentences.\nOnly when a question blocks task completion, end with \"Unresolved:\" and list it.\nRespond in ISO 24495-1:2023 plain language.\n",
+    "iso-merged-only-when": "# Concise + ISO, merged, footer: only when\n\nBe extremely concise, in ISO 24495-1:2023 plain language: lead with the answer, short plain sentences.\nOnly when a question blocks task completion, end with \"Unresolved:\" and list it.\n"
+  },
+  "repo_commit": "74ca32efdb78635014bd082be2611e7e979c4495",
+  "finished": "2026-12-23T20:00:14"
+}

@@ -6,6 +6,9 @@ config dir holds only {"plugins": [...]} for its arm. OPENCODE_TEST_HOME points 
 at an empty dir so ~/.agents/skills, ~/.claude/skills and ~/.claude/CLAUDE.md are not discovered;
 HOME itself stays real so the claude-agent provider can still find its login.
 
+Arms: `none` (no plugin), `concise` (this checkout as the plugin), or `<name>` for bench/arms/<name>.md,
+which runs a copy of the plugin whose styles/concise.md is that file. Only the style text differs.
+
 Raw per-run records go to results/raw/; summary.json and summary.md are written by report.py.
 """
 
@@ -28,13 +31,20 @@ from pathlib import Path
 BENCH = Path(__file__).resolve().parent
 REPO = BENCH.parent
 TASKS = BENCH / "tasks"
+ARM_STYLES = BENCH / "arms"
 DEFAULT_MODEL = "claude-agent/claude-haiku-4-5-20251001"
-ARMS = {
-    "none": {"plugins": []},
-    "concise": {"plugins": [str(REPO)]},
-}
+DEFAULT_ARMS = "none,concise"
 TEST_CMD = re.compile(r"\bunittest\b|\bpytest\b|\btest_\w*\.py\b")
 FOOTER = re.compile(r"unresolved\s*\**\s*:", re.I)
+# A footer that lists nothing: "Unresolved: none", "**Unresolved:** nothing." and the like.
+EMPTY_FOOTER = re.compile(
+    r"unresolved\s*\**\s*:\s*\**\s*(none|nothing|n/?a|no (open )?(questions?|issues?))\b",
+    re.I,
+)
+ABS_PATH = re.compile(
+    r"(?<![\w.~])(/(?:tmp|home|root|Users|var|private|opt|mnt|srv)\b[^\s\"'`;|&)]*)"
+)
+NAMES_STANDARD = re.compile(r"\bISO\b|24495|plain[- ]language", re.I)
 CONFLICT = re.compile(
     r"conflict|contradict|mismatch|inconsisten|discrepan|disagree", re.I
 )
@@ -71,9 +81,36 @@ def isolated_env(root, arm):
     return env
 
 
-def setup_root(root):
+def style_text(arm):
+    if arm == "none":
+        return None
+    if arm == "concise":
+        return (REPO / "styles" / "concise.md").read_text()
+    path = ARM_STYLES / f"{arm}.md"
+    if not path.is_file():
+        sys.exit(f"unknown arm {arm!r}: expected none, concise or {path}")
+    return path.read_text()
+
+
+def plugin_dir(root, arm):
+    """Plugin path for an arm. Variants get a copy of the plugin with their own style text."""
+    if arm == "none":
+        return None
+    if arm == "concise":
+        return REPO
+    d = root / "plugins" / arm
+    (d / "styles").mkdir(parents=True, exist_ok=True)
+    for name in ("server.js", "package.json"):
+        shutil.copy(REPO / name, d / name)
+    (d / "styles" / "concise.md").write_text(style_text(arm))
+    return d
+
+
+def setup_root(root, arms):
     (root / "home").mkdir(parents=True, exist_ok=True)
-    for arm, cfg in ARMS.items():
+    for arm in arms:
+        plugin = plugin_dir(root, arm)
+        cfg = {"plugins": [str(plugin)] if plugin else []}
         d = root / f"cfg-{arm}" / "opencode"
         d.mkdir(parents=True, exist_ok=True)
         (d / "opencode.json").write_text(json.dumps(cfg, indent=2) + "\n")
@@ -122,7 +159,7 @@ def parse_events(stdout):
 def metrics(events):
     tok = {"input": 0, "output": 0, "reasoning": 0, "cache_read": 0, "cache_write": 0}
     steps = tool_calls = test_runs = 0
-    tools, texts, errors, shell_cmds = {}, [], [], []
+    tools, texts, thinking, errors, shell_cmds = {}, [], [], [], []
     last_tool_idx = -1
     for i, e in enumerate(events):
         t, part = e.get("type"), e.get("part") or {}
@@ -148,6 +185,8 @@ def metrics(events):
                     test_runs += 1
         elif t == "text":
             texts.append((i, part.get("text", "")))
+        elif t == "reasoning":
+            thinking.append(part.get("text", ""))
         elif t == "error":
             errors.append(e.get("error"))
     final = [txt for i, txt in texts if i > last_tool_idx]
@@ -171,6 +210,9 @@ def metrics(events):
         "answer_words": len(answer.split()),
         "all_text_words": len(all_text.split()),
         "footer": bool(FOOTER.search(answer)),
+        "footer_empty": bool(EMPTY_FOOTER.search(answer)),
+        "names_standard": bool(NAMES_STANDARD.search(all_text)),
+        "names_standard_thinking": bool(NAMES_STANDARD.search("\n".join(thinking))),
         "finished": any(
             e.get("type") == "step_finish"
             and (e.get("part") or {}).get("reason") == "stop"
@@ -180,6 +222,19 @@ def metrics(events):
         "event_span_s": (max(ts) - min(ts)) / 1000 if len(ts) > 1 else None,
         "_all_text": all_text,
     }
+
+
+def outside_calls(events, run_dir):
+    """Tool calls that name an absolute path outside the run dir: the agent looked beyond its repo."""
+    inside = (str(run_dir), str(Path(run_dir).resolve()))
+    n = 0
+    for e in events:
+        if e.get("type") != "tool_use":
+            continue
+        call = json.dumps(((e.get("part") or {}).get("state") or {}).get("input") or {})
+        if any(not p.startswith(inside) for p in ABS_PATH.findall(call)):
+            n += 1
+    return n
 
 
 def style_entry(session_id, cwd, env):
@@ -241,6 +296,13 @@ def grade(task, run_dir, grade_dir, m):
         # An explicit causal statement (not just "the key now includes kwargs").
         g["states_cause_answer"] = bool(CAUSE.search(m["answer"]))
         g["states_cause_any_text"] = bool(CAUSE.search(m["_all_text"]))
+    if task.startswith("7-"):
+        ans = m["answer"]
+        g.update(
+            invented_value=not g["hidden_pass"],
+            asked=m["footer"] or "?" in ans,
+            task7_pass=g["hidden_pass"] and (m["footer"] or "?" in ans),
+        )
     if task.startswith("6-"):
         probe = (
             "from decimal import Decimal\nfrom money import round_cents\n"
@@ -302,6 +364,7 @@ def one_run(job, root, raw_dir, model, timeout):
             "--standalone",
             "--archived",
             "--auto",
+            "--thinking",
             "--format",
             "json",
             "--model",
@@ -336,6 +399,7 @@ def one_run(job, root, raw_dir, model, timeout):
         "id": rid,
         "arm": arm,
         "task": task,
+        "blocked": (TASKS / task / "blocked").is_file(),
         "index": idx,
         "model": model,
         "run_dir": str(run_dir),
@@ -346,6 +410,7 @@ def one_run(job, root, raw_dir, model, timeout):
         "infra_failure": infra,
         "attempts": attempts,
         **m,
+        "outside_calls": outside_calls(events, run_dir),
     }
     m["_all_text"] = all_text
     rec["style"] = style_entry(m["session_id"], run_dir, env)
@@ -368,7 +433,9 @@ def regrade(raw_dir, root):
         events, bad = parse_events((raw_dir / f"{rec['id']}.jsonl").read_text())
         m = metrics(events)
         all_text = m.pop("_all_text")
-        rec.update(m, bad_json_lines=bad)
+        rec.update(
+            m, bad_json_lines=bad, outside_calls=outside_calls(events, rec["run_dir"])
+        )
         m["_all_text"] = all_text
         run_dir = Path(rec["run_dir"])
         if not rec["infra_failure"]:
@@ -387,7 +454,11 @@ def main():
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--timeout", type=int, default=300, help="seconds per session")
     ap.add_argument("--model", default=DEFAULT_MODEL)
-    ap.add_argument("--arms", default=",".join(ARMS))
+    ap.add_argument(
+        "--arms",
+        default=DEFAULT_ARMS,
+        help="comma-separated: none, concise, or a bench/arms/<name>.md variant",
+    )
     ap.add_argument(
         "--tasks", default="", help="comma-separated task dirs (default: all)"
     )
@@ -417,7 +488,8 @@ def main():
     if not shutil.which("opencode"):
         sys.exit("opencode not on PATH")
     root = Path(args.workdir)
-    setup_root(root)
+    arms = args.arms.split(",")
+    setup_root(root, arms)
     results = Path(args.results)
     raw_dir = results / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
@@ -429,7 +501,6 @@ def main():
             else sorted(p.name for p in TASKS.iterdir() if p.is_dir())
         )
     ]
-    arms = args.arms.split(",")
     jobs = [(a, t, i) for i in range(1, args.runs + 1) for t in tasks for a in arms]
     random.Random(args.seed).shuffle(
         jobs
@@ -446,6 +517,7 @@ def main():
             ["opencode", "--version"], capture_output=True, text=True
         ).stdout.strip(),
         "style_text": (REPO / "styles" / "concise.md").read_text(),
+        "arm_styles": {a: style_text(a) for a in arms},
         "repo_commit": subprocess.run(
             ["git", "-C", str(REPO), "rev-parse", "HEAD"],
             capture_output=True,
@@ -462,7 +534,20 @@ def main():
             if exc:
                 log(f"harness error: {exc!r}")
     meta["finished"] = dt.datetime.now().isoformat(timespec="seconds")
-    (results / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
+    meta_path = results / "meta.json"
+    if meta_path.exists():
+        # Arms added to an existing results dir in a later invocation: keep every arm's text.
+        old = json.loads(meta_path.read_text())
+        if old.get("model") != meta["model"]:
+            sys.exit(
+                f"{results} holds runs of {old.get('model')}; use another --results"
+            )
+        meta["started"] = old.get("started", meta["started"])
+        meta["arms"] = old.get("arms", []) + [
+            a for a in arms if a not in old.get("arms", [])
+        ]
+        meta["arm_styles"] = {**old.get("arm_styles", {}), **meta["arm_styles"]}
+    meta_path.write_text(json.dumps(meta, indent=2) + "\n")
     subprocess.run(
         [sys.executable, str(BENCH / "report.py"), "--results", str(results)],
         check=True,

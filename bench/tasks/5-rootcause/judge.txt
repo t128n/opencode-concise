@@ -1,0 +1,1 @@
+Root cause: memoize builds its cache key from positional args only and ignores kwargs, so price(100) and price(100, discount=0.5) hit the same cache entry. Fix: include kwargs in the key (for example tuple(sorted(kwargs.items()))). The answer should state the cause plainly.
