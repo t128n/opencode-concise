@@ -57,7 +57,7 @@ const CAVEATS = [
 
 <Base
   title="opencode-concise: shorter answers in OpenCode"
-  description="A 22-word output style for OpenCode. On Haiku 4.5 it cut answer words by 42% and output tokens by 17%, and all 50 hidden tests still passed."
+  description="A 22-word output style for OpenCode. On Haiku 4.5: 42% fewer final-answer words, 17% fewer generated tokens (including reasoning), and equal test passes on five tasks."
 >
   <!-- nav -->
   <header class="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl">
@@ -160,7 +160,7 @@ const CAVEATS = [
         <div class="mb-12 grid gap-6 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
           <div>
               <h2 class="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              42% fewer words. <span class="text-muted-foreground">Same passing tests.</span>
+              42% fewer words. <span class="text-muted-foreground">Same test passes on five tasks.</span>
             </h2>
           </div>
           <p class="self-end text-muted-foreground text-pretty">
@@ -173,7 +173,7 @@ const CAVEATS = [
         </div>
         <Stats client:visible />
         <p class="mt-4 font-mono text-xs text-muted-foreground">
-          Means over 60 runs per arm. Rerun with python3 bench/run.py.
+          Means over 60 runs per arm. Generated tokens include output and reasoning. Rerun with python3 bench/run.py.
         </p>
       </div>
     </section>
