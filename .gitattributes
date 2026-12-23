@@ -1,0 +1,3 @@
+# The plugin is server.js. Keep the benchmark and the site out of the language statistics.
+bench/** -linguist-detectable
+site/** -linguist-detectable
