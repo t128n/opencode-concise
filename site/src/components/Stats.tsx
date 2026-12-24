@@ -2,9 +2,9 @@ import { cn } from "cn"
 import { useCountUp, useInView } from "./useInView"
 
 const ROWS = [
-  { label: "answer words", before: 66, after: 38, unit: "", decimals: 0 },
-  { label: "output tokens / run", before: 2703, after: 2242, unit: "", decimals: 0 },
-  { label: "wall clock", before: 22.9, after: 20.3, unit: "s", decimals: 1 },
+  { label: "final answer words", before: 153, after: 67, unit: "", decimals: 0 },
+  { label: "generated tokens / run", before: 1885, after: 1372, unit: "", decimals: 0 },
+  { label: "wall clock", before: 14.8, after: 12.2, unit: "s", decimals: 1 },
 ]
 
 function Row({ r, run, i }: { r: (typeof ROWS)[number]; run: boolean; i: number }) {
@@ -48,7 +48,7 @@ export default function Stats() {
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b py-4 font-mono text-xs text-muted-foreground">
         <span className="flex items-center gap-2"><span className="size-2.5 rounded-[2px] bg-muted ring-1 ring-border" /> no style</span>
         <span className="flex items-center gap-2"><span className="size-2.5 rounded-[2px] bg-foreground" /> concise</span>
-        <span className="sm:ml-auto">Haiku 4.5 · 6 tasks · 10 runs per arm</span>
+        <span className="sm:ml-auto">Haiku 5.5 · 7 tasks · 5 runs per task</span>
       </div>
       {ROWS.map((r, i) => (
         <Row key={r.label} r={r} run={inView} i={i} />
@@ -56,7 +56,7 @@ export default function Stats() {
       <div className="grid gap-2 border-t py-5 sm:grid-cols-[11rem_1fr_5rem] sm:items-center sm:gap-6">
         <div className="font-mono text-xs tracking-wide text-muted-foreground uppercase">hidden tests, both arms</div>
         <div className="flex gap-[2px]">
-          {Array.from({ length: 50 }).map((_, i) => (
+          {Array.from({ length: 30 }).map((_, i) => (
             <span
               key={i}
               className={cn(
@@ -67,7 +67,7 @@ export default function Stats() {
             />
           ))}
         </div>
-        <div className="font-mono text-2xl font-medium tabular-nums text-success sm:text-right">50/50</div>
+        <div className="font-mono text-2xl font-medium tabular-nums text-success sm:text-right">30/30</div>
       </div>
     </div>
   )
