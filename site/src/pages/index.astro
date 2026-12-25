@@ -8,6 +8,7 @@ import CopyCommand from "@/components/CopyCommand"
 import { buttonVariants } from "@/components/ui/button"
 
 const REPO = "https://github.com/t128n/opencode-concise"
+const RESULTS = `${REPO}/blob/main/bench/results-haiku-5-5/summary.md`
 const INSTALL = `git clone ${REPO} ~/.config/opencode/plugins/opencode-concise`
 
 const FILLER = [
@@ -49,15 +50,16 @@ const HOW = [
 ]
 
 const CAVEATS = [
-  "On the spec-versus-test conflict, neither arm wrote the Unresolved list. Both picked half-even without asking in 9 of 10 runs. The benchmark runs non-interactively, and those runs tell the model to assume and continue.",
-  "On the root-cause task, concise sessions stated the cause and its line before the edit. Their final message reported only the fix, so read the whole turn.",
-  "Most of the token saving came from the parser task. The cut in answer words held on every task.",
+  "On the spec-versus-test conflict, both arms flagged the conflict in all 5 runs, then implemented the spec's rule. Concise ended with the Unresolved list in 4 of 5. The benchmark runs non-interactively, and those runs tell the model to assume and continue.",
+  "Concise also added an Unresolved list to 3 of the 25 runs where nothing was blocked.",
+  "The parser and the refactor account for about half of the token saving. The cut in answer words held on every task.",
+  "These are small tasks with 5 runs each. They do not show that the style is safe on harder work.",
 ]
 ---
 
 <Base
   title="opencode-concise: shorter answers in OpenCode"
-  description="A 22-word output style for OpenCode. On Haiku 4.5 it cut answer words by 42% and output tokens by 17%, and all 50 hidden tests still passed."
+  description="A 28-word output style for OpenCode. On Haiku 5.5 it cut answer words by 56% and generated tokens by 27%, and all 30 hidden tests still passed."
 >
   <!-- nav -->
   <header class="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl">
@@ -128,8 +130,8 @@ const CAVEATS = [
             This is the whole prompt.
           </h2>
           <p class="mt-4 text-muted-foreground text-pretty">
-            Two lines. There is no role preamble and no rule list. The Unresolved list appears only
-            when a question blocks the task.
+            Two lines. There is no role preamble and no rule list. It asks for the Unresolved list
+            only when a question blocks the task.
           </p>
         </div>
         <PromptWords client:visible />
@@ -160,20 +162,21 @@ const CAVEATS = [
         <div class="mb-12 grid gap-6 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
           <div>
               <h2 class="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              42% fewer words. <span class="text-muted-foreground">Same passing tests.</span>
+              56% fewer words. <span class="text-muted-foreground">Same passing tests.</span>
             </h2>
           </div>
           <p class="self-end text-muted-foreground text-pretty">
-            Six coding tasks: a bugfix, a feature, a strict parser, a refactor, a root-cause
-            explanation and a spec-versus-test conflict. Each task ran 10 times per arm on Haiku 4.5,
-            in fresh sessions with no user config, against hidden tests the model never saw. Both
-            arms made 7.4 tool calls per run and ran the tests about 1.7 times. The savings came
-            from prose.
+            Seven coding tasks: a bugfix, a feature, a strict parser, a refactor, a root-cause
+            explanation, a spec-versus-test conflict and a missing value. Each task ran 5 times per
+            arm on Haiku 5.5, in fresh sessions with no user config. Hidden tests the model never saw
+            graded the results. Concise runs made 5.3 tool calls on average, against 5.9 without the
+            style.
           </p>
         </div>
         <Stats client:visible />
         <p class="mt-4 font-mono text-xs text-muted-foreground">
-          Means over 60 runs per arm. Rerun with python3 bench/run.py.
+          Means over 35 runs per arm. Generated tokens include reasoning. Full results in{" "}
+          <a class="underline underline-offset-4 hover:text-foreground" href={RESULTS}>bench/results-haiku-5-5</a>.
         </p>
       </div>
     </section>
